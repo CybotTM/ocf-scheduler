@@ -3,22 +3,23 @@ package cron
 import (
 	"fmt"
 
-	"github.com/robfig/cron/v3"
+	cronexpr "github.com/norman-abramovitz/gorhill-cronexpr"
+	"github.com/cloudfoundry-community/ocf-scheduler/schedule"
 
 	"github.com/cloudfoundry-community/ocf-scheduler/core"
 )
 
 type CronService struct {
-	*cron.Cron
+	*schedule.Cron
 	log     core.LogService
-	mapping map[string]cron.EntryID
+	mapping map[string]schedule.EntryID
 }
 
 func NewCronService(log core.LogService) *CronService {
 	return &CronService{
-		Cron:    cron.New(),
+		Cron:    schedule.New(),
 		log:     log,
-		mapping: make(map[string]cron.EntryID),
+		mapping: make(map[string]schedule.EntryID),
 	}
 }
 
@@ -84,7 +85,7 @@ func (service *CronService) Count() int {
 }
 
 func (service *CronService) Validate(expression string) error {
-	_, err := cron.ParseStandard(expression)
+	_, err := cronexpr.Parse(expression)
 
 	return err
 }
