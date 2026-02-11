@@ -160,9 +160,19 @@ func (service *CronService) Count() int {
 }
 
 func (service *CronService) Validate(expression string) error {
-	_, err := cron.FullParser().Parse(expression)
-
-	return err
+	result := cron.AnalyzeSpec(expression,
+		cron.SecondOptional|cron.Minute|cron.Hour|cron.Dom|cron.Month|cron.Dow|
+			cron.YearOptional|cron.Descriptor|cron.Extended|cron.Hash,
+	)
+	if !result.Valid {
+		return result.Error
+	}
+	if len(result.Warnings) > 0 {
+		for _, w := range result.Warnings {
+			service.log.Info("cron-validate", fmt.Sprintf("warning for '%s': %s", expression, w))
+		}
+	}
+	return nil
 }
 
 func (service *CronService) MappingSize() int {

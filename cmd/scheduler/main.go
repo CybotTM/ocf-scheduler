@@ -163,7 +163,10 @@ func main() {
 
 	cronService := cron.NewCronService(log)
 	cronService.Start()
-	defer cronService.Stop()
+	defer func() {
+		ctx := cronService.Stop()
+		<-ctx.Done()
+	}()
 
 	services := &core.Services{
 		Jobs:       jobs,
@@ -192,7 +195,9 @@ func main() {
 					),
 				)
 
-				cronService.Add(core.NewJobRun(job, schedule, services))
+				if err := cronService.Add(core.NewJobRun(job, schedule, services)); err != nil {
+					log.Error(tag, fmt.Sprintf("failed to add job schedule %s: %s", schedule.GUID, err.Error()))
+				}
 			}
 		} else {
 			if call, err := calls.Get(schedule.RefGUID); err == nil {
@@ -205,7 +210,9 @@ func main() {
 					),
 				)
 
-				cronService.Add(core.NewCallRun(call, schedule, services))
+				if err := cronService.Add(core.NewCallRun(call, schedule, services)); err != nil {
+					log.Error(tag, fmt.Sprintf("failed to add call schedule %s: %s", schedule.GUID, err.Error()))
+				}
 			}
 		}
 	}
