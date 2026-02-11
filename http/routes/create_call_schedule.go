@@ -53,6 +53,10 @@ func CreateCallSchedule(e *echo.Echo, services *core.Services) {
 		}
 
 		if err := services.Cron.Add(core.NewCallRun(call, schedule, services)); err != nil {
+			// Rollback the persisted schedule to avoid inconsistent state
+			if delErr := services.Schedules.Delete(schedule); delErr != nil {
+				services.Logger.Error(tag, "failed to rollback persisted schedule after cron add failure: "+delErr.Error())
+			}
 			return c.JSON(http.StatusInternalServerError, map[string]string{
 				"error": "failed to schedule call: " + err.Error(),
 			})
